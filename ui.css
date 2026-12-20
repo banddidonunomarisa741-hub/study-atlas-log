@@ -16,3 +16,14 @@ dialog{width:min(540px,94%);max-height:91dvh;border:0;padding:23px 27px 27px;bor
 @media(max-width:500px){nav button svg,.brand span{display:none}.hero{background-position:83% center;background-image:linear-gradient(90deg,#112344ae,#15274948 65%,#14274b08),url('sky.svg')}#status .outline{padding:0 8px;font-size:12px;gap:4px}nav button{font-size:13px}.metrics>div{padding:0 10%}.small{min-height:32px}.lower .legend{display:none}.task button{text-shadow:0 0 5px #1a315c}.hero #digit{font-size:44px;letter-spacing:0}.task{max-width:90%}.run{gap:10px}.datefield svg{display:none}.dates .icon{width:24px}.heading .primary,.heading .outline{padding:0 9px}.pair:has(.scale){grid-template-columns:repeat(2,minmax(0,1fr))}.pair:has(.scale) .scale{gap:3px}.scale span{padding:6px 0}.filters{gap:4px}.filters button{padding:6px 7px}.buttons{position:sticky;bottom:-16px;background:white;padding:8px 0;box-shadow:0 -10px 20px #fff}.pair .scale{margin:0}.plot small{font-size:10px}.qrow .symbol{width:37px;height:37px}.tools b{font-size:12px}.actions{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* On-demand workspace */
+.hintline,.workline,.workgoal{display:flex;align-items:center;gap:16px}
+.hintline{font-size:12px;line-height:1.5;color:#d6e2fa;margin-top:16px;gap:13px;text-shadow:0 1px 4px #11223b}.hintline span{padding-left:13px;border-left:1px solid #c0d0ef67}.hintline button{font-size:13px;color:white}.hintline button:hover{text-decoration:underline}
+.workline{margin:19px 0;justify-content:space-between;flex-wrap:wrap;padding:16px 24px}
+.workgoal{gap:10px;color:#314973;font-size:15px;font-weight:550}.workgoal svg{color:var(--blue)}.workline .actions{gap:24px}.recently .bar{margin-bottom:10px}
+.symbol.sport,.tag.sport{background:#e1f6ee;color:#09826b}.symbol.spark{background:#fff1d9;color:#a4612e}.span.sport,.legend span:nth-child(3):before,.plot i:nth-child(3){background:#e59244}
+.helpbox p{margin:20px 0;line-height:1.85}.helpbox textarea{height:104px}.helpbox b{font-size:16px}
+@media(max-width:730px){.workline{gap:10px;justify-content:center}.workline .actions{width:100%;justify-content:space-between;gap:4px}.workgoal{font-size:14px}.workline .text{font-size:13px;gap:4px}.hintline{gap:8px;font-size:11px}.hintline span{padding-left:8px}.hintline button{font-size:12px;white-space:nowrap}.reading .legend{flex-wrap:wrap}.plot span{gap:1px}.plot i{max-width:30%}}
+@media(max-width:400px){.hero{padding:21px 17px}.run .light,.run .glass{font-size:13px;padding:0 12px}.hero .task{max-width:84%}}
+

@@ -2,11 +2,11 @@
 (() => {
   "use strict";
   const key = "sota-journal:v1";
-  const kinds = ["focus", "rest", "check", "output", "plan", "decision", "note"];
+  const kinds = ["focus", "rest", "sport", "check", "output", "plan", "decision", "note"];
   const scores = ["mood", "body", "energy"];
-  const activities = ["focus", "rest"];
+  const activities = ["focus", "rest", "sport"];
   const counters = ["outputs","attempts","correct","checks","plans","done","decisions",
-    "focus_entries","rest_entries","sleep_days","screen_samples","intents","ignored"];
+    "focus_entries","rest_entries","sport_entries","sleep_days","screen_samples","intents","ignored"];
   const localStamp = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0,19);
   const dayOf = str => str.slice(0,10);
   const today = () => dayOf(localStamp());
@@ -43,7 +43,7 @@
     catch { fail("浏览器未允许本地存储，请开启后再试"); }
     if (!raw) return {
       version:1, timer:null, entries:[],
-      settings:{subject:"自主学习", focusTitle:"本轮学习", goal:"", exam:"", startDay:today(), remind:true}
+      settings:{subject:"自主学习", focusTitle:"本轮学习", goal:"", exam:"", startDay:today(), remind:false}
     };
     try {
       const state = JSON.parse(raw);
@@ -111,7 +111,7 @@
     for (let date=start;date<=end;date=shift(date,1)) {
       const row={date, recorded:false, sleep:null, overlap:0, conflict:0,
         ...Object.fromEntries(counters.map(k=>[k,0]))};
-      bins.set(date,{row,records:[],focus:[],rest:[],checks:[]});
+      bins.set(date,{row,records:[],focus:[],rest:[],sport:[],checks:[]});
     }
     const previous=[];
     for (const e of entries) {
@@ -137,7 +137,7 @@
       }
       row.conflict=round(Math.max(0,row.focus+row.rest-union([...bin.focus,...bin.rest])));
       row.overlap=round(row.overlap);
-      row.recorded=Boolean(bin.focus.length || bin.rest.length);
+      row.recorded=activities.some(k=>bin[k].length);
       for (const e of records) {
         if (activities.includes(e.kind) && e.approximate) {
           if (bin[e.kind].length) { row.ignored++; continue; }
@@ -192,23 +192,25 @@
     const when=e=>[period==="day"?"":e.at.slice(5,10),e.approximate?"时刻未知":e.at.slice(11,16)].filter(Boolean).join(" ");
     const closed=r=>r.attempts?r.correct+"/"+r.attempts:"—";
     const duration=(r,k)=>r[k+"_entries"]?r[k]:"—";
-    const lines=[
-      "# 学习"+label+" · "+start+(start===end?"":" 至 "+end),"",
-      "> 北京时间 · 有记录 "+t.recorded+" 天，横线表示未记录","","## 学习产出","",
-      "已记产出 "+t.outputs+" 条 · 闭卷 "+closed(t)+(t.plans?" · 计划完成 "+t.done+"/"+t.plans+" 项":""),""
-    ];
+    const lines=["# 学习"+label+" · "+start+(start===end?"":" 至 "+end),"","> 北京时间"];
+    if(!t.recorded&&!previous.length) return [...lines,"","这个时段没有记录。",""].join("\n");
+    const results=[t.outputs?"已记产出 "+t.outputs+" 条":"",t.attempts?"闭卷 "+closed(t):"",
+      t.plans?"计划完成 "+t.done+"/"+t.plans+" 项":""].filter(Boolean);
+    if(results.length) lines.push("","## 学习产出","",results.join(" · "),"");
     for (const e of inbox.filter(e=>["output","focus"].includes(e.kind)&&(e.output||e.kind==="output"||e.attempts))) {
       lines.push("- "+[when(e),esc(e.subject),esc(e.output||e.title),e.attempts?"闭卷 "+closed(e):""].filter(Boolean).join(" · "));
     }
-    if (!t.outputs && t.focus_entries) lines.push("已记专注时间，实际完成内容待补。");
-    lines.push("","## 学习与恢复","",
-      "专注 "+duration(t,"focus")+" 分 · 休息 "+duration(t,"rest")+" 分 · 夜睡 "+fmt(t.sleep)+" 分"+(t.sleep_days>1?"（"+t.sleep_days+" 晚均值）":""),
-      "","心情 "+fmt(t.mood)+" · 身体 "+fmt(t.body)+" · 精力 "+fmt(t.energy)+"（1–5 分）");
+    const times=activities.filter(k=>t[k+"_entries"]).map(k=>({focus:"专注",rest:"休息",sport:"运动"})[k]+" "+t[k]+" 分");
+    if(t.sleep_days) times.push("夜睡 "+t.sleep+" 分"+(t.sleep_days>1?"（"+t.sleep_days+" 晚均值）":""));
+    const ratings=scores.filter(k=>present(t[k])).map(k=>({mood:"心情",body:"身体",energy:"精力"})[k]+" "+t[k]);
+    if(times.length||ratings.length) lines.push("","## 时间与状态","");
+    if(times.length) lines.push(times.join(" · "));
+    if(ratings.length) lines.push("",ratings.join(" · ")+"（1–5 分）");
     if (period!=="day"&&t.recorded) {
-      lines.push("","| 日期 | 产出 | 闭卷对/做 | 专注分 | 休息分 | 夜睡分 | 心情 | 身体 | 精力 |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|");
-      for (const r of days.filter(r=>r.date<=today()||r.recorded)) {
-        lines.push("| "+[r.date.slice(5),r.recorded?r.outputs:"—",closed(r),duration(r,"focus"),duration(r,"rest"),
+      lines.push("","| 日期 | 产出 | 闭卷对/做 | 专注分 | 休息分 | 运动分 | 夜睡分 | 心情 | 身体 | 精力 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+      for (const r of days.filter(r=>r.recorded)) {
+        lines.push("| "+[r.date.slice(5),r.outputs||"—",closed(r),duration(r,"focus"),duration(r,"rest"),duration(r,"sport"),
           fmt(r.sleep),fmt(r.mood),fmt(r.body),fmt(r.energy)].join(" | ")+" |");
       }
     }
@@ -220,7 +222,7 @@
     if(period==="day"&&inbox.length) {
       lines.push("","## 当天记录","");
       for(const e of inbox) {
-        const details=[when(e), e.kind==="plan"?(e.done?"已完成":"待完成"):"",
+        const details=[when(e), e.kind==="plan"?(e.done?"已完成":"待完成"):e.kind==="sport"?"运动":"",
           esc(e.subject),esc(e.title),e.minutes?e.minutes+" 分":"",esc(e.note)];
         for(const [k,name] of [["bed","入睡"],["wake","起床"],["mood","心情"],["body","身体"],["energy","精力"]])
           if(present(e[k])) details.push(name+" "+esc(e[k]));
@@ -236,16 +238,10 @@
     if(t.overlap||t.conflict||t.ignored) {
       lines.push("","## 数据说明","");
       if(t.overlap) lines.push("- 相同时段的同类记录已合并，共扣除 "+t.overlap+" 分钟。");
-      if(t.conflict) lines.push("- 专注与休息有 "+t.conflict+" 分钟交叉，请核对。");
+      if(t.conflict) lines.push("- 专注与休息有 "+t.conflict+" 分钟交叉。");
       if(t.ignored) lines.push("- 同日已有同类明细，跳过 "+t.ignored+" 条无时刻的汇总。");
     }
-    const next=reviews.find(e=>e.due && e.due<=today() && !e.result);
-    lines.push("","## 下一步","",next?"复查「"+esc(next.title)+"」，记下实际结果。":
-      t.conflict?"核对时间线里同时标为专注和休息的记录。":
-      t.focus_entries&&!t.outputs?"下一轮结束后，补记独立完成的内容或卡点。":
-      !Object.values(recovery).some(r=>r.paired)?"下次休息前后各给精力打一次分。":
-      "选一道学过的题，隔天合上资料独立完成，记下结果。","");
-    return lines.join("\n");
+    return lines.join("\n")+"\n";
   }
 
   function state(s,data) {
@@ -296,10 +292,11 @@
       e.kind=e.kind|| (e.method?"休息":"专注");
       if(["休息","rest"].includes(e.kind)) e.kind="rest";
       else if(["专注","focus"].includes(e.kind)) e.kind="focus";
+      else if(["运动","体育运动","sport"].includes(e.kind)) e.kind="sport";
       else return null;
       if(e.kind==="focus"&&e.method) return null;
       if(e.kind==="rest"&&!e.method) e.method=e.title||"休息";
-      e.title=e.title||e.method||"专注";
+      e.title=e.title||e.method||(e.kind==="sport"?"运动":"专注");
       if(!e.at) {e.at=e.day+"T00:00";e.approximate=true;}
       else if(/^\d{1,2}:\d\d(:\d\d)?$/.test(e.at)) e.at=e.day+"T"+(e.at[1]===":"?"0":"")+e.at;
       else if(e.day&&e.day!==dayOf(e.at)) return null;
@@ -371,6 +368,7 @@
           if(s.timer) fail("已有一轮正在计时");
           s.timer={kind:data.kind==="rest"?"rest":"focus",at:localStamp(),id:uid(),
             title:s.settings.focusTitle,subject:s.settings.subject,method:String(data.method||"小睡").slice(0,32)};
+          if(data.kind==="focus"&&data.five===true) s.timer.five=true;
         }
         write(s);
         return {timer:s.timer};
